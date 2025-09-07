@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>RiseUp — BSc Radiology Study Dashboard</title>
+<style>
+  :root{
+    --accent: #6C5CE7;
+    --accent-2: #00b894;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --muted: #6b7280;
+    --danger: #ff7675;
+    --warning: #ffa502;
+    --success: #2ed573;
+  }
+  html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  body{background:linear-gradient(180deg,#eef2ff 0%, #f5f7fb 100%);display:flex;align-items:stretch;}
+  .app {
+    display:flex;
+    width:100%;
+    height:100vh;
+    box-shadow: 0 8px 30px rgba(20,30,60,0.06);
+    margin: 18px;
+    border-radius: 12px;
+    overflow:hidden;
+  }
+  /* Sidebar */
+  .sidebar{
+    width:320px;
+    background: linear-gradient(180deg,#ffffff 0%, #fbfaff 100%);
+    padding:18px;
+    border-right: 1px solid rgba(16,24,40,0.04);
+    box-sizing:border-box;
+    overflow:auto;
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#00bcd4);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  h2{margin:0;font-size:18px}
+  .small{font-size:13px;color:var(--muted)}
+  .sidebar .section{margin-top:16px}
+  .week-day{background:linear-gradient(90deg,#fff 0%, rgba(200,200,255,0.04) 100%); padding:10px;border-radius:8px;margin-bottom:8px;cursor:pointer; display:flex;justify-content:space-between;align-items:center}
+  .day-expanded{padding:10px 12px 12px 12px;background:#fbfbff;border-radius:8px;margin-bottom:10px}
+  .day-expanded ul{padding-left:18px;margin:8px 0}
+  .badge{font-size:12px;padding:4px 8px;border-radius:999px;background:rgba(108,92,231,0.12);color:var(--accent)}
+  .history-list{max-height:280px;overflow:auto;margin-top:8px}
+  .history-item{padding:8px;border-radius:8px;background:linear-gradient(90deg,#fff,#fff);border:1px solid rgba(0,0,0,0.03);margin-bottom:8px;font-size:13px}
+  .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  /* Main area */
+  .main{
+    flex:1;padding:22px;overflow:auto;
+  }
+  .toprow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .clock{font-size:14px;color:var(--muted)}
+  .card{background:var(--card);padding:16px;border-radius:10px;margin-top:14px;box-shadow:0 4px 18px rgba(20,30,60,0.04)}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  .topics-list ul{list-style:none;padding:0;margin:0}
+  .topic{padding:10px;border-radius:8px;border:1px dashed rgba(0,0,0,0.04);margin-bottom:8px;background:linear-gradient(180deg,#fff,#fbfcff)}
+  .topic h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .subtopics{padding-left:14px;margin-top:8px}
+  .subtopic {display:flex;align-items:center;gap:8px;padding:6px 0}
+  label {cursor:pointer}
+  .timeline {font-size:14px;color:var(--muted)}
+  .btn {background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+  .btn-ghost {background:transparent;border:1px solid rgba(0,0,0,0.06);padding:8px 12px;border-radius:8px;cursor:pointer}
+  .green {background:var(--accent-2);color:white}
+  .score {font-weight:700;color:var(--accent)}
+  .youtube-box{margin-top:8px}
+  iframe {width:100%;height:180px;border-radius:8px;border:0}
+  textarea{width:100%;height:160px;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);resize:vertical}
+  .muted {color:var(--muted);font-size:13px}
+  .alarm-note{color:var(--danger);font-weight:600}
+  .footer {font-size:13px;color:var(--muted);margin-top:10px}
+  .notes-section {
+    margin-top: 12px;
+    padding: 12px;
+    background: #f9fafb;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+  }
+  .notes-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--accent);
+  }
+  .notes-content {
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .punishment-warning {
+    margin-top: 10px;
+    padding: 10px;
+    background: #fff5f5;
+    border-left: 4px solid var(--danger);
+    border-radius: 6px;
+    display: none;
+  }
+  .punishment-warning.active {
+    display: block;
+  }
+  
+  /* Test Score Classification */
+  .score-low {
+    color: var(--danger);
+    font-weight: 700;
+  }
+  .score-medium {
+    color: var(--warning);
+    font-weight: 700;
+  }
+  .score-high {
+    color: var(--success);
+    font-weight: 700;
+  }
+  .difficulty-badge {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 8px;
+    font-weight: 600;
+  }
+  .difficulty-easy {
+    background: rgba(46, 213, 115, 0.2);
+    color: var(--success);
+  }
+  .difficulty-medium {
+    background: rgba(255, 165, 2, 0.2);
+    color: var(--warning);
+  }
+  .difficulty-hard {
+    background: rgba(255, 118, 117, 0.2);
+    color: var(--danger);
+  }
+  
+  /* Terms and Conditions Modal */
+  .terms-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+  }
+  .terms-content {
+    background: white;
+    border-radius: 12px;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  }
+  .terms-header {
+    padding: 20px;
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+  .terms-header h2 {
+    margin: 0;
+    font-size: 24px;
+  }
+  .terms-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+    line-height: 1.6;
+  }
+  .terms-body h3 {
+    color: var(--accent);
+    margin-top: 20px;
+    margin-bottom: 10px;
+  }
+  .terms-body ul {
+    padding-left: 20px;
+  }
+  .terms-footer {
+    padding: 20px;
+    border-top: 1px solid #eee;
+    text-align: center;
+    background: #f9f9f9;
+  }
+  .terms-footer button {
+    padding: 12px 30px;
+    font-size: 16px;
+    background: var(--accent-2);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .terms-footer button:hover {
+    background: #00a085;
+  }
+  
+  /* Special Terms and Conditions */
+  .special-terms-card {
+    margin-top: 12px;
+    border: 2px solid var(--accent);
+    background: linear-gradient(to right, rgba(108, 92, 231, 0.05), rgba(108, 92, 231, 0.1));
+  }
+  .special-terms-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .special-terms-header h3 {
+    color: var(--accent);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .special-terms-content {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    background: white;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+  }
+  .special-terms-content.active {
+    display: block;
+  }
+  .condition-item {
+    margin-bottom: 12px;
+    padding: 10px;
+    background: #f8f9ff;
+    border-radius: 6px;
+  }
+  .condition-number {
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 8px;
+  }
+  
+  /* Condition Notes */
+  .condition-notes {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 8px;
+  }
+  .condition-1-notes {
+    background: rgba(255, 118, 117, 0.1);
+    border-left: 4px solid var(--danger);
+  }
+  .condition-2-notes {
+    background: rgba(255, 193, 7, 0.1);
+    border-left: 4px solid #ffc107;
+  }
+  .condition-notes-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .condition-1-notes .condition-notes-title {
+    color: var(--danger);
+  }
+  .condition-2-notes .condition-notes-title {
+    color: #d6a100;
+  }
+  .condition-notes-textarea {
+    margin-top: 8px;
+  }
+  
+  /* Mobile Menu Toggle */
+  .mobile-menu-toggle {
+    display: none;
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 1000;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  
+  /* responsive */
+  @media (max-width:900px){
+    .mobile-menu-toggle {
+      display: block;
+    }
+    
+    .app {
+      flex-direction: column;
+      margin: 10px;
+      height: calc(100vh - 20px);
+    }
+    
+    .sidebar {
+      width: 100%;
+      order: 2;
+      border-right: none;
+      border-top: 1px solid rgba(16,24,40,0.04);
+      max-height: 40vh;
+    }
+    
+    .main {
+      order: 1;
+      padding: 15px;
+    }
+    
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    
+    .toprow {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    
+    .brand {
+      justify-content: center;
+    }
+    
+    .card {
+      padding: 12px;
+    }
+    
+    .btn, .btn-ghost {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+    
+    .controls {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    
+    .condition-notes-textarea textarea {
+      height: 120px;
+    }
+  }
+  
+  @media (max-width:600px) {
+    .app {
+      margin: 5px;
+      height: calc(100vh - 10px);
+      border-radius: 8px;
+    }
+    
+    .main {
+      padding: 10px;
+    }
+    
+    .sidebar {
+      padding: 12px;
+    }
+    
+    .card {
+      padding: 10px;
+    }
+    
+    h2 {
+      font-size: 16px;
+    }
+    
+    .small {
+      font-size: 12px;
+    }
+    
+    .btn, .btn-ghost {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    
+    .topic h3 {
+      font-size: 14px;
+    }
+    
+    .subtopic {
+      font-size: 13px;
+    }
+    
+    textarea {
+      height: 100px;
+      font-size: 14px;
+    }
+  }
+</style>
+</head>
+<body>
+<!-- Mobile Menu Toggle Button -->
+<button class="mobile-menu-toggle" onclick="toggleSidebar()">☰ Menu</button>
+
+<!-- Terms and Conditions Modal -->
+<div id="termsModal" class="terms-modal" style="display: none;">
+  <div class="terms-content">
+    <div class="terms-header">
+      <h2>Terms and Conditions</h2>
+    </div>
+    <div class="terms-body">
+      <h3>1. Acceptance of Terms</h3>
+      <p>By accessing and using this RiseUp Study Dashboard, you accept and agree to be bound by the terms and provision of this agreement.</p>
+      
+      <h3>2. Use License</h3>
+      <p>Permission is granted to temporarily download one copy of the materials on RiseUp Study Dashboard for personal, non-commercial transitory viewing only. This is the grant of a license, not a transfer of title, and under this license you may not:</p>
+      <ul>
+        <li>Modify or copy the materials</li>
+        <li>Use the materials for any commercial purpose</li>
+        <li>Attempt to decompile or reverse engineer any software contained on RiseUp Study Dashboard</li>
+        <li>Remove any copyright or other proprietary notations from the materials</li>
+      </ul>
+      
+      <h3>3. Disclaimer</h3>
+      <p>The materials on RiseUp Study Dashboard are provided on an 'as is' basis. RiseUp makes no warranties, expressed or implied, and hereby disclaims and negates all other warranties including without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.</p>
+      
+      <h3>4. Study Commitment</h3>
+      <p>By using this dashboard, you commit to following the study schedule as outlined. Failure to complete daily topics may result in activation of reminder systems, including audio alerts.</p>
+      
+      <h3>5. Data Storage</h3>
+      <p>All your study data, including completed topics, notes, and test scores, are stored locally in your browser. RiseUp is not responsible for any data loss. We recommend regularly exporting your data using the export function.</p>
+      
+      <h3>6. Alarms and Reminders</h3>
+      <p>The dashboard includes alarm and reminder functions that will only work while the page is open in your browser. RiseUp is not responsible for missed alarms due to browser being closed, device being turned off, or other technical issues.</p>
+      
+      <h3>7. AI Voice System</h3>
+      <p>The dashboard includes an AI voice reminder system that activates when study commitments are not met. By using this dashboard, you consent to these audio reminders.</p>
+      
+      <h3>8. Limitations</h3>
+      <p>In no event shall RiseUp or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on RiseUp Study Dashboard.</p>
+      
+      <h3>9. Accuracy of Materials</h3>
+      <p>The materials appearing on RiseUp Study Dashboard could include technical, typographical, or photographic errors. RiseUp does not warrant that any of the materials on its website are accurate, complete, or current.</p>
+      
+      <h3>10. Links</h3>
+      <p>RiseUp has not reviewed all of the sites linked to its website and is not responsible for the contents of any such linked site. The inclusion of any link does not imply endorsement by RiseUp of the site.</p>
+      
+      <h3>11. Modifications</h3>
+      <p>RiseUp may revise these terms of service for its website at any time without notice. By using this website, you are agreeing to be bound by the then current version of these terms of service.</p>
+      
+      <h3>12. Governing Law</h3>
+      <p>These terms and conditions are governed by and construed in accordance with the laws of your jurisdiction and you irrevocably submit to the exclusive jurisdiction of the courts in that location.</p>
+    </div>
+    <div class="terms-footer">
+      <button onclick="acceptTerms()">I Accept These Terms and Conditions</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">RU</div>
+      <div>
+        <h2>RiseUp — Study Dashboard</h2>
+        <div class="small">BSc Radiology — 2-week plan</div>
+      </div>
+    </div>
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><strong id="todayDate">Loading…</strong><div class="small" id="todayDay"></div></div>
+        <div class="badge" id="statusBadge">Active</div>
+      </div>
+    </div>
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>2-Week Schedule</strong>
+        <div class="small">Mon–Sat focused</div>
+      </div>
+      <div id="scheduleContainer" style="margin-top:8px"></div>
+    </div>
+    <div class="section">
+      <strong>History & Tests</strong>
+      <div class="history-list" id="historyList">
+        <!-- history items -->
+      </div>
+      <div class="controls">
+        <button class="btn-ghost" onclick="clearHistory()">Clear History</button>
+        <button class="btn" onclick="exportHistory()">Export JSON</button>
+      </div>
+    </div>
+    <div class="section">
+      <strong>Quick Actions</strong>
+      <div style="margin-top:8px" class="controls">
+        <button class="btn" onclick="showToday()">Go to Today</button>
+        <button class="btn-ghost" onclick="openEveningPanel()">Open 9:30 PM Panel</button>
+      </div>
+      <div class="footer">Notes and test data saved locally. For cross-device sync, connect to server/Firebase (future).</div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="toprow">
+      <div>
+        <div style="font-size:20px;font-weight:700">Today — <span id="displayDate">…</span></div>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </div>
+    <div class="grid">
+      <!-- left: topics -->
+      <div>
+        <div class="card topics-list" id="morningCard">
+          <h3 style="margin:0 0 10px 0">🌅 Morning Topics (5:00 AM – 7:00 AM)</h3>
+          <div id="morningTopics"></div>
+          
+          <!-- Notes section added here -->
+          <div class="notes-section">
+            <div class="notes-title">📝 Day Notes</div>
+            <textarea id="dayNotesInput" placeholder="Type your notes for today's topics here..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn green" onclick="saveDayNotes()">Save Notes</button>
+              <div style="flex:1;text-align:right" id="dayNotesStatus" class="muted"></div>
+            </div>
+          </div>
+          
+          <!-- Punishment warning -->
+          <div class="punishment-warning" id="punishmentWarning">
+            <div class="alarm-note">⚠️ No topics completed today! Complete at least one topic to avoid AI voice punishment.</div>
+          </div>
+        </div>
+        
+        <div class="card" style="margin-top:12px" id="after7Card">
+          <h3 style="margin:0 0 10px 0">🕘 After 7 AM — Short tasks</h3>
+          <div class="timeline" id="after7List"></div>
+        </div>
+      </div>
+      <!-- right: evening panel & test -->
+      <div>
+        <div class="card" id="eveningPanel">
+          <h3 style="margin:0 0 10px 0">🌙 Evening Test (9:30 PM)</h3>
+          <div class="muted">Open the site at/after 9:30 PM to start the compulsory test for today's ticked topics.</div>
+          <div style="margin-top:10px">
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="startTestBtn" onclick="startTest()">Start Test</button>
+              <button class="btn-ghost" onclick="viewHistory()">View History</button>
+            </div>
+          </div>
+          <div id="testArea" style="margin-top:12px"></div>
+          <div id="scoreArea" style="margin-top:10px"></div>
+        </div>
+        
+        <!-- Special Terms and Conditions Card -->
+        <div class="card special-terms-card">
+          <div class="special-terms-header">
+            <h3>⚠️ Special Terms and Conditions</h3>
+            <button class="btn" onclick="toggleSpecialConditions()">View Conditions</button>
+          </div>
+          <div id="specialConditionsContent" class="special-terms-content">
+            <div class="condition-item">
+              <span class="condition-number">1.</span> For each missed topic, you must write 20 lines specifically about me.
+            </div>
+            <div class="condition-item">
+              <span class="condition-number">2.</span> And the second condition depends on your test score. If your test score is low, you must write detailed notes on the questions given in the test. If these two conditions are not followed, it means that for that day in the timetable u prepared for me , i didn't do anything—so I lose that day in the timetable.
+            </div>
+          </div>
+        </div>
+        
+        <!-- Condition 1 Notes -->
+        <div class="card condition-notes condition-1-notes">
+          <div class="condition-notes-title">
+            <span>⚠️</span> Condition 1: 20 Lines About Me (For Missed Topics)
+          </div>
+          <div class="muted">Write 20 lines specifically about me for each missed topic.</div>
+          <div class="condition-notes-textarea">
+            <textarea id="condition1NotesInput" placeholder="Write 20 lines specifically about me for each missed topic..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" onclick="saveCondition1Notes()">Save Condition 1 Notes</button>
+              <div style="flex:1;text-align:right" id="condition1NotesStatus" class="muted"></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Condition 2 Notes -->
+        <div class="card condition-notes condition-2-notes">
+          <div class="condition-notes-title">
+            <span>⚠️</span> Condition 2: Detailed Notes on Test Questions (For Low Scores)
+          </div>
+          <div class="muted">If your test score is low, write detailed notes on the test questions.</div>
+          <div class="condition-notes-textarea">
+            <textarea id="condition2NotesInput" placeholder="Write detailed notes on the test questions..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" onclick="saveCondition2Notes()">Save Condition 2 Notes</button>
+              <div style="flex:1;text-align:right" id="condition2NotesStatus" class="muted"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<!-- Audio elements -->
+<audio id="alarmAudio">
+  <source src="https://www.soundjay.com/buttons/sounds/beep-07.mp3" type="audio/mpeg">
+</audio>
+<audio id="aiVoice" loop>
+  <!-- sample short clip — you can replace with a longer TTS clip -->
+  <source src="https://www.soundjay.com/human/sounds/robot-1.mp3" type="audio/mpeg">
+</audio>
+<script>
+/* ---------------------------
+  Data: 2-week schedule (sample from your requests)
+   stored & editable in localStorage
+   --------------------------- */
+const TWO_WEEK_SCHEDULE = [
+  // Week 1
+  { dayLabel: "Day 1 — Mon", topics: [
+    { title:"Terminology & General Plan of the Body", subs:[
+      "What is Anatomy?",
+      "Structural levels (cells → tissues → organs → systems)",
+      "Basic positional terms (anterior/posterior/superior/inferior)"
+    ]},
+    { title:"Body Parts & Areas (overview)", subs:[
+      "Head, Neck, Trunk",
+      "Upper & Lower limbs overview"
+    ]}
+  ]},
+  { dayLabel: "Day 2 — Tue", topics: [
+    { title:"Body Parts and Areas (details)", subs:[
+      "Head regions",
+      "Neck regions",
+      "Trunk regions"
+    ]},
+    { title:"Anatomical Position", subs:[
+      "Standard anatomical position",
+      "Importance in radiology positioning"
+    ]}
+  ]},
+  { dayLabel: "Day 3 — Wed", topics: [
+    { title:"Terms of Location & Position", subs:[
+      "Proximal/Distal, Superficial/Deep",
+      "Medial/Lateral"
+    ]},
+    { title:"Planes of the Body", subs:[
+      "Sagittal, Coronal, Transverse",
+      "Applications"
+    ]}
+  ]},
+  { dayLabel: "Day 4 — Thu", topics: [
+    { title:"Body Cavities — Dorsal", subs:[
+      "Cranial cavity",
+      "Vertebral cavity"
+    ]},
+    { title:"Body Cavities — Ventral", subs:[
+      "Thoracic cavity",
+      "Abdominal & Pelvic cavities"
+    ]}
+  ]},
+  { dayLabel: "Day 5 — Fri", topics: [
+    { title:"Membranes (Serous)", subs:[
+      "Pleura, Pericardium, Peritoneum",
+      "Radiology relevance"
+    ]},
+    { title:"Diagrams: Cavities", subs:[
+      "Labeling practice"
+    ]}
+  ]},
+  { dayLabel: "Day 6 — Sat", topics: [
+    { title:"Planes & Sections (radiology)", subs:[
+      "Sections in X-ray/CT",
+      "Clinical examples"
+    ]},
+    { title:"Case Studies (positioning basics)", subs:[
+      "X-ray examples"
+    ]}
+  ]},
+  { dayLabel: "Day 7 — Sun", topics: [
+    { title:"Sunday — Exercise & Revision", subs:[
+      "6:00–7:30 AM Exercise",
+      "Revision of Week 1 topics"
+    ]}
+  ]},
+  // Week 2
+  { dayLabel: "Day 8 — Mon", topics: [
+    { title:"Detailed Terminology", subs:[
+      "In-depth directional terms",
+      "Clinical usage"
+    ]},
+    { title:"Applied Anatomy in Radiology", subs:[
+      "Positioning basics"
+    ]}
+  ]},
+  { dayLabel: "Day 9 — Tue", topics: [
+    { title:"Cavities — Detailed", subs:[
+      "Thoracic subdivisions",
+      "Abdominal regions"
+    ]},
+    { title:"Diaphragm & Sections", subs:[
+      "Role of diaphragm",
+      "Cross-sections in imaging"
+    ]}
+  ]},
+  { dayLabel: "Day 10 — Wed", topics: [
+    { title:"Planes — CT & MRI use", subs:[
+      "Correlation with slices",
+      "Practical identification"
+    ]},
+    { title:"Interactive Diagrams", subs:[
+      "Video guided diagrams"
+    ]}
+  ]},
+  { dayLabel: "Day 11 — Thu", topics: [
+    { title:"Regional Terminology", subs:[
+      "Epigastric, Hypogastric, Lumbar regions"
+    ]},
+    { title:"Surface Anatomy", subs:[
+      "Palpable landmarks"
+    ]}
+  ]},
+  { dayLabel: "Day 12 — Fri", topics: [
+    { title:"Membranes (radiology use)", subs:[
+      "Imaging appearances"
+    ]},
+    { title:"Case examples", subs:[
+      "CT/Xray case practices"
+    ]}
+  ]},
+  { dayLabel: "Day 13 — Sat", topics: [
+    { title:"Full Revision", subs:[
+      "Terminology, Planes, Cavities"
+    ]},
+    { title:"Quick Tests", subs:[
+      "20 MCQs"
+    ]}
+  ]},
+  { dayLabel: "Day 14 — Sun", topics: [
+    { title:"Sunday — Final Revision & Test", subs:[
+      "Exercise 6–7:30AM",
+      "Grand Test (30–40 MCQs)"
+    ]}
+  ]}
+];
+const STORAGE_KEY = "riseup_study_data_v1";
+const TERMS_ACCEPTED_KEY = "riseup_terms_accepted";
+
+/* ---------- Mobile Sidebar Toggle ---------- */
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar.style.display === 'none' || sidebar.style.display === '') {
+    sidebar.style.display = 'block';
+  } else {
+    sidebar.style.display = 'none';
+  }
+}
+
+/* ---------- Check Terms Acceptance ---------- */
+function checkTermsAccepted() {
+  const accepted = localStorage.getItem(TERMS_ACCEPTED_KEY);
+  if (!accepted) {
+    document.getElementById('termsModal').style.display = 'flex';
+  }
+}
+
+function acceptTerms() {
+  localStorage.setItem(TERMS_ACCEPTED_KEY, 'true');
+  document.getElementById('termsModal').style.display = 'none';
+  // Initialize the app after terms are accepted
+  initApp();
+}
+
+/* ---------- Toggle Special Conditions ---------- */
+function toggleSpecialConditions() {
+  const content = document.getElementById('specialConditionsContent');
+  content.classList.toggle('active');
+}
+
+/* ---------- Utilities ---------- */
+function saveData(obj){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+}
+function loadData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw){
+    const base = { schedule: TWO_WEEK_SCHEDULE, attachments: {}, history: [] };
+    saveData(base);
+    return base;
+  }
+  try { return JSON.parse(raw); } catch(e){ return { schedule: TWO_WEEK_SCHEDULE, attachments: {}, history: [] }; }
+}
+/* ---------- Render Sidebar Schedule ---------- */
+let appData = loadData();
+const scheduleContainer = document.getElementById('scheduleContainer');
+function renderSidebar(){
+  scheduleContainer.innerHTML = "";
+  appData.schedule.forEach((day, idx)=>{
+    const dayWrap = document.createElement('div');
+    dayWrap.className = "week-day";
+    dayWrap.innerHTML = `<div style="font-weight:700">${day.dayLabel}</div><div class="small">${day.topics.length} topics</div>`;
+    dayWrap.onclick = ()=>{
+      // toggle expand below
+      const existing = document.getElementById('day-expanded-'+idx);
+      if(existing){ existing.remove(); return; }
+      const expanded = document.createElement('div');
+      expanded.className='day-expanded';
+      expanded.id='day-expanded-'+idx;
+      let inner = `<strong>${day.dayLabel}</strong><ul>`;
+      day.topics.forEach((t, tidx)=>{
+        inner += `<li style="margin-bottom:6px"><b>${t.title}</b><div class="small">${t.subs.join(' · ')}</div></li>`;
+      });
+      inner += `</ul><div style="display:flex;gap:8px"><button class="btn" onclick="jumpToDay(${idx})">Go to day</button></div>`;
+      expanded.innerHTML = inner;
+      dayWrap.insertAdjacentElement('afterend', expanded);
+    };
+    scheduleContainer.appendChild(dayWrap);
+  });
+}
+renderSidebar();
+/* Jump to day: set "today index" */
+let todayIndex = 0;
+function jumpToDay(idx){
+  todayIndex = idx;
+  showToday();
+  window.scrollTo({top:0,behavior:'smooth'});
+  // Close sidebar on mobile after selecting a day
+  if (window.innerWidth <= 900) {
+    document.getElementById('sidebar').style.display = 'none';
+  }
+}
+/* ---------- Render Today / Main view ---------- */
+const morningTopicsEl = document.getElementById('morningTopics');
+const after7List = document.getElementById('after7List');
+const displayDate = document.getElementById('displayDate');
+const todayDate = document.getElementById('todayDate');
+const todayDay = document.getElementById('todayDay');
+function formatToday(){
+  const now = new Date();
+  displayDate.innerText = now.toLocaleDateString();
+  todayDate.innerText = now.toDateString();
+  todayDay.innerText = now.toLocaleTimeString();
+}
+formatToday();
+setInterval(formatToday,1000);
+function showToday(){
+  const day = appData.schedule[todayIndex];
+  morningTopicsEl.innerHTML = "";
+  day.topics.forEach((t, ti)=>{
+    const topicDiv = document.createElement('div');
+    topicDiv.className='topic';
+    topicDiv.innerHTML = `<h3>${t.title} <span class="small">(${t.subs.length} sub)</span></h3>`;
+    const subsWrap = document.createElement('div');
+    subsWrap.className='subtopics';
+    t.subs.forEach((s, si)=>{
+      const id = `tick_${todayIndex}_${ti}_${si}`;
+      const checked = isSubtopicCompleted(todayIndex,ti,si);
+      const row = document.createElement('div');
+      row.className='subtopic';
+      row.innerHTML = `<input type="checkbox" id="${id}" ${checked?'checked':''} onchange="handleTick('${id}', ${todayIndex}, ${ti}, ${si})"><label for="${id}">${s}</label>`;
+      subsWrap.appendChild(row);
+    });
+    topicDiv.appendChild(subsWrap);
+    morningTopicsEl.appendChild(topicDiv);
+  });
+  // after 7 AM timeline - show day timeline tasks
+  after7List.innerHTML = `
+    10:00 AM – Quick Recap (definitions / diagram) <br>
+    1:00 PM – Short topic / 15 min review <br>
+    4:00 PM – Mini Test (10 MCQs) <br>
+    7:00 PM – Revision video
+  `;
+  renderHistory();
+  // Load day notes
+  loadDayNotes();
+  // Load condition notes
+  loadCondition1Notes();
+  loadCondition2Notes();
+  // Check if any topics are completed
+  checkTopicsCompleted();
+}
+showToday();
+/* ---------- Tick management (localStorage) ---------- */
+function getCompletedKey(){
+  return `completed_${todayIndex}`;
+}
+function isSubtopicCompleted(d,t,si){
+  const key = getCompletedKey();
+  const raw = localStorage.getItem(key);
+  if(!raw) return false;
+  try{ const arr = JSON.parse(raw); return arr.some(it=>it.t===t && it.s===si && it.d===d); }catch(e){return false;}
+}
+function handleTick(id,d,t,si){
+  const key = `completed_${d}`;
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(key) || "[]"); }catch(e){ arr = []; }
+  const index = arr.findIndex(it=>it.t===t && it.s===si);
+  if(index>=0){
+    // uncheck
+    arr.splice(index,1);
+  } else {
+    arr.push({d,t,s:si,ts:new Date().toISOString()});
+  }
+  localStorage.setItem(key, JSON.stringify(arr));
+  // update reveal test button availability
+  document.getElementById('notesStatus').innerText = `${arr.length} subtopics completed this morning`;
+  // Check if any topics are completed
+  checkTopicsCompleted();
+}
+/* ---------- MCQ Bank (sample) with difficulty levels ---------- */
+const MCQ_BANK = {
+  "What is Anatomy?": [
+    {q:"Anatomy primarily studies which of the following?", options:["Functions of body","Structure of body","Psychology","Nutrition"], a:1, difficulty: "easy"},
+    {q:"Which level is larger than tissue?", options:["Cell","Organ","Molecule","Atom"], a:1, difficulty: "easy"},
+    {q:"The study of body structures is called:", options:["Physiology","Anatomy","Pathology","Biochemistry"], a:1, difficulty: "easy"},
+    {q:"Which of these is a branch of anatomy?", options:["Neuroanatomy","Cardiology","Endocrinology","Immunology"], a:0, difficulty: "medium"},
+    {q:"Gross anatomy deals with structures that are:", options:["Microscopic","Visible to the naked eye","Cellular","Molecular"], a:1, difficulty: "medium"},
+    {q:"Which imaging technique is most commonly associated with anatomical studies?", options:["MRI","CT Scan","X-ray","All of the above"], a:3, difficulty: "hard"},
+    {q:"The term 'anatomy' is derived from the Greek word 'anatome' which means:", options:["To cut apart","To study","To examine","To classify"], a:0, difficulty: "hard"},
+    {q:"Which of the following is NOT a subdivision of anatomy?", options:["Histology","Embryology","Physiology","Comparative anatomy"], a:2, difficulty: "hard"}
+  ],
+  "Structural levels (cells → tissues → organs → systems)": [
+    {q:"Sequence of structural organization is:", options:["Organ→Tissue→Cell","Cell→Tissue→Organ→System","System→Organ→Tissue","Cell→Organ→Tissue"], a:1, difficulty: "easy"},
+    {q:"Which of these is a tissue type?", options:["Heart","Liver","Muscle","Stomach"], a:2, difficulty: "easy"},
+    {q:"Groups of cells working together form:", options:["Organs","Tissues","Systems","Organisms"], a:1, difficulty: "easy"},
+    {q:"Multiple organs working together form:", options:["Tissues","Cells","Organ systems","Molecules"], a:2, difficulty: "medium"},
+    {q:"The smallest unit of life is the:", options:["Tissue","Organ","Cell","System"], a:2, difficulty: "medium"},
+    {q:"Which level of organization includes multiple organ systems working together?", options:["Cell","Tissue","Organ","Organism"], a:3, difficulty: "medium"},
+    {q:"Which statement best describes the relationship between cells and tissues?", options:["Tissues contain cells","Cells contain tissues","Tissues and cells are unrelated","Cells and tissues are the same thing"], a:0, difficulty: "hard"},
+    {q:"Which of the following is an example of an organ system?", options:["Nervous tissue","Liver","Digestive system","Epithelial cell"], a:2, difficulty: "hard"}
+  ],
+  "Basic positional terms (anterior/posterior/superior/inferior)": [
+    {q:"'Anterior' means:", options:["Towards the back","Towards the front","Towards the head","Towards the feet"], a:1, difficulty: "easy"},
+    {q:"'Posterior' refers to:", options:["Front of body","Back of body","Top of body","Bottom of body"], a:1, difficulty: "easy"},
+    {q:"'Superior' means:", options:["Above","Below","Front","Back"], a:0, difficulty: "easy"},
+    {q:"'Inferior' refers to:", options:["Above","Below","Closer to midline","Away from midline"], a:1, difficulty: "easy"},
+    {q:"The term 'ventral' is synonymous with:", options:["Posterior","Dorsal","Anterior","Superior"], a:2, difficulty: "medium"},
+    {q:"Which term describes a position closer to the surface of the body?", options:["Deep","Proximal","Superficial","Distal"], a:2, difficulty: "medium"},
+    {q:"In the anatomical position, the palms are:", options:["Facing posteriorly","Facing anteriorly","Facing medially","Facing laterally"], a:1, difficulty: "medium"},
+    {q:"Which term describes a structure located closer to the point of attachment?", options:["Distal","Proximal","Superficial","Deep"], a:1, difficulty: "hard"},
+    {q:"Which plane divides the body into anterior and posterior portions?", options:["Sagittal","Transverse","Coronal","Oblique"], a:2, difficulty: "hard"},
+    {q:"The term 'ipsilateral' refers to structures:", options:["On the same side of the body","On opposite sides of the body","Near the midline","Away from the midline"], a:0, difficulty: "hard"}
+  ],
+  "Head, Neck, Trunk": [
+    {q:"Which of these is part of the trunk?", options:["Scalp","Thorax","Forearm","Palate"], a:1, difficulty: "easy"},
+    {q:"The neck is also known as the:", options:["Cervical region","Thoracic region","Lumbar region","Sacral region"], a:0, difficulty: "easy"},
+    {q:"The trunk includes all of the following except:", options:["Thorax","Abdomen","Pelvis","Head"], a:3, difficulty: "easy"},
+    {q:"The thoracic region is part of the:", options:["Head","Neck","Trunk","Limbs"], a:2, difficulty: "medium"},
+    {q:"The pelvic region is part of the:", options:["Head","Neck","Trunk","Limbs"], a:2, difficulty: "medium"},
+    {q:"Which of the following bones is NOT part of the axial skeleton?", options:["Skull","Vertebrae","Ribs","Femur"], a:3, difficulty: "medium"},
+    {q:"The cervical region contains how many vertebrae?", options:["5","7","12","4"], a:1, difficulty: "hard"},
+    {q:"Which of the following is NOT a division of the trunk?", options:["Thorax","Abdomen","Pelvis","Cranium"], a:3, difficulty: "hard"},
+    {q:"Which structure separates the thoracic cavity from the abdominal cavity?", options:["Rib cage","Diaphragm","Sternum","Vertebral column"], a:1, difficulty: "hard"},
+    {q:"The lumbar region of the spine contains how many vertebrae?", options:["5","7","12","4"], a:0, difficulty: "hard"}
+  ],
+  "Upper & Lower limbs overview": [
+    {q:"The femur is located in:", options:["Upper limb","Lower limb","Head","Neck"], a:1, difficulty: "easy"},
+    {q:"The humerus is a bone of the:", options:["Upper limb","Lower limb","Axial skeleton","Skull"], a:0, difficulty: "easy"},
+    {q:"The tibia is located in the:", options:["Arm","Forearm","Thigh","Leg"], a:3, difficulty: "easy"},
+    {q:"The radius is a bone of the:", options:["Upper limb","Lower limb","Spine","Skull"], a:0, difficulty: "easy"},
+    {q:"The fibula is located in the:", options:["Arm","Forearm","Thigh","Leg"], a:3, difficulty: "medium"},
+    {q:"Which bone is the longest and strongest in the body?", options:["Humerus","Femur","Tibia","Radius"], a:1, difficulty: "medium"},
+    {q:"The clavicle is commonly known as the:", options:["Collarbone","Kneecap","Shinbone","Thighbone"], a:0, difficulty: "medium"},
+    {q:"Which of the following bones is NOT part of the upper limb?", options:["Scapula","Ulna","Patella","Metacarpals"], a:2, difficulty: "hard"},
+    {q:"The tarsal bones are located in the:", options:["Wrist","Ankle","Knee","Elbow"], a:1, difficulty: "hard"},
+    {q:"Which of the following is a proximal bone in the upper limb?", options:["Femur","Humerus","Tibia","Fibula"], a:1, difficulty: "hard"}
+  ],
+  "Anatomical Position": [
+    {q:"Standard anatomical position has palms:", options:["Facing backward","Facing forward","Facing sideways","Closed"], a:1, difficulty: "easy"},
+    {q:"In anatomical position, the body is:", options:["Lying down","Sitting","Standing upright","Kneeling"], a:2, difficulty: "easy"},
+    {q:"In anatomical position, the feet are:", options:["Pointing inward","Pointing outward","Pointing forward","Pointing backward"], a:2, difficulty: "easy"},
+    {q:"The thumbs point in which direction in anatomical position?", options:["Inward","Outward","Forward","Backward"], a:1, difficulty: "medium"},
+    {q:"The anatomical position is important because:", options:["It's comfortable","It's the standard reference for all directional terms","It's how people normally stand","It's required for surgery"], a:1, difficulty: "medium"},
+    {q:"In the anatomical position, the arms are:", options:["Extended laterally","At the sides","Crossed over the chest","Raised above the head"], a:1, difficulty: "medium"},
+    {q:"Which of the following is NOT a characteristic of the anatomical position?", options:["Body erect","Feet slightly apart","Palms facing backward","Eyes looking forward"], a:2, difficulty: "hard"},
+    {q:"The anatomical position serves as:", options:["A reference point for directional terms","A comfortable resting position","A surgical position","A position for X-rays"], a:0, difficulty: "hard"},
+    {q:"In the anatomical position, the head is:", options:["Tilted forward","Level and facing forward","Tilted backward","Turned to the side"], a:1, difficulty: "hard"},
+    {q:"Which of the following is true about the anatomical position?", options:["It varies by individual","It's standardized worldwide","It's only used in medical schools","It's not important in radiology"], a:1, difficulty: "hard"}
+  ],
+  "Proximal/Distal, Superficial/Deep": [
+    {q:"'Proximal' refers to:", options:["Closer to trunk","Far from trunk","Closer to surface","Deep inside"], a:0, difficulty: "easy"},
+    {q:"'Distal' means:", options:["Closer to trunk","Far from trunk","Closer to surface","Deep inside"], a:1, difficulty: "easy"},
+    {q:"'Superficial' refers to:", options:["Closer to surface","Deep inside","Closer to trunk","Far from trunk"], a:0, difficulty: "easy"},
+    {q:"'Deep' means:", options:["Closer to surface","Deep inside","Closer to trunk","Far from trunk"], a:1, difficulty: "easy"},
+    {q:"The wrist is _____ to the elbow:", options:["Proximal","Distal","Superficial","Deep"], a:1, difficulty: "medium"},
+    {q:"The skin is _____ to the muscles:", options:["Proximal","Distal","Superficial","Deep"], a:2, difficulty: "medium"},
+    {q:"The heart is _____ to the lungs:", options:["Proximal","Distal","Medial","Lateral"], a:2, difficulty: "medium"},
+    {q:"The term 'intermediate' means:", options:["Between two structures","Closer to the surface","Deeper inside","Closer to the midline"], a:0, difficulty: "hard"},
+    {q:"Which of the following pairs are opposite terms?", options:["Proximal and Distal","Superficial and Intermediate","Deep and Proximal","Distal and Superficial"], a:0, difficulty: "hard"},
+    {q:"In relation to the shoulder, the hand is:", options:["Proximal","Distal","Superficial","Deep"], a:1, difficulty: "hard"}
+  ],
+  "Sagittal, Coronal, Transverse": [
+    {q:"Which plane divides body into left and right?", options:["Coronal","Sagittal","Transverse","Oblique"], a:1, difficulty: "easy"},
+    {q:"The coronal plane divides the body into:", options:["Anterior and posterior","Superior and inferior","Left and right","Medial and lateral"], a:0, difficulty: "easy"},
+    {q:"The transverse plane divides the body into:", options:["Anterior and posterior","Superior and inferior","Left and right","Medial and lateral"], a:1, difficulty: "easy"},
+    {q:"A sagittal section that divides the body into equal halves is called:", options:["Parasagittal","Midsagittal","Transverse","Coronal"], a:1, difficulty: "medium"},
+    {q:"CT scans are typically taken in which plane?", options:["Sagittal","Coronal","Transverse","Oblique"], a:2, difficulty: "medium"},
+    {q:"Which plane is also known as the frontal plane?", options:["Sagittal","Coronal","Transverse","Oblique"], a:1, difficulty: "medium"},
+    {q:"Which plane is perpendicular to both the sagittal and coronal planes?", options:["Transverse","Oblique","Horizontal"], a:0, difficulty: "hard"},
+    {q:"Which imaging technique commonly uses sagittal and coronal planes?", options:["X-ray","CT","MRI","Ultrasound"], a:2, difficulty: "hard"},
+    {q:"Which plane would best show the superior and inferior relationships of structures?", options:["Sagittal","Coronal","Transverse","Oblique"], a:2, difficulty: "hard"},
+    {q:"A parasagittal plane:", options:["Divides the body into equal left and right halves","Divides the body into unequal left and right parts","Divides the body into anterior and posterior parts","Divides the body into superior and inferior parts"], a:1, difficulty: "hard"}
+  ],
+  "Cranial cavity": [
+    {q:"Cranial cavity houses the:", options:["Heart","Lungs","Brain","Kidneys"], a:2, difficulty: "easy"},
+    {q:"The cranial cavity is part of the:", options:["Ventral cavity","Dorsal cavity","Thoracic cavity","Abdominal cavity"], a:1, difficulty: "easy"},
+    {q:"Which bone forms most of the cranial cavity?", options:["Mandible","Maxilla","Frontal bone","Parietal bone"], a:3, difficulty: "medium"},
+    {q:"The cranial cavity contains:", options:["The spinal cord","The brain","The heart","The lungs"], a:1, difficulty: "medium"},
+    {q:"The meninges are located in the:", options:["Cranial cavity only","Spinal cavity only","Both cranial and spinal cavities","Thoracic cavity"], a:2, difficulty: "medium"},
+    {q:"Which of the following is NOT a part of the cranial cavity?", options:["Cerebrum","Cerebellum","Brainstem","Spinal cord"], a:3, difficulty: "hard"},
+    {q:"The foramen magnum is an opening in the cranial cavity that allows passage for:", options:["Optic nerve","Facial nerve","Spinal cord","Carotid artery"], a:2, difficulty: "hard"},
+    {q:"Which of the following bones does NOT contribute to the formation of the cranial cavity?", options:["Frontal bone","Parietal bone","Temporal bone","Mandible"], a:3, difficulty: "hard"},
+    {q:"The cranial cavity is protected by:", options:["The vertebral column","The rib cage","The skull","The pelvic girdle"], a:2, difficulty: "hard"},
+    {q:"Which of the following is a function of the cerebrospinal fluid in the cranial cavity?", options:["To provide nutrients to the brain","To protect the brain from injury","To remove waste products","All of the above"], a:3, difficulty: "hard"}
+  ],
+  "Pleura, Pericardium, Peritoneum": [
+    {q:"The pericardium surrounds the:", options:["Lungs","Heart","Stomach","Liver"], a:1, difficulty: "easy"},
+    {q:"The pleura surrounds the:", options:["Heart","Lungs","Liver","Kidneys"], a:1, difficulty: "easy"},
+    {q:"The peritoneum lines the:", options:["Thoracic cavity","Abdominal cavity","Cranial cavity","Spinal cavity"], a:1, difficulty: "easy"},
+    {q:"Which membrane is a double-layered serous membrane?", options:["Pleura only","Pericardium only","Peritoneum only","All of the above"], a:3, difficulty: "medium"},
+    {q:"The pericardial cavity contains:", options:["The lungs","The heart","The liver","The brain"], a:1, difficulty: "medium"},
+    {q:"Which of the following is NOT a serous membrane?", options:["Pleura","Pericardium","Peritoneum","Meninges"], a:3, difficulty: "medium"},
+    {q:"The pleural cavity contains:", options:["The lungs","A small amount of fluid","The heart","The diaphragm"], a:1, difficulty: "hard"},
+    {q:"Which of the following is a function of serous fluid in body cavities?", options:["To reduce friction","To provide nutrients","To remove waste","To regulate temperature"], a:0, difficulty: "hard"},
+    {q:"The peritoneum is divided into:", options:["Parietal and visceral layers","Superficial and deep layers","Anterior and posterior layers","Medial and lateral layers"], a:0, difficulty: "hard"},
+    {q:"Which of the following organs is covered by the visceral peritoneum?", options:["Lungs","Heart","Liver","Brain"], a:2, difficulty: "hard"}
+  ],
+  "Diaphragm & Sections": [
+    {q:"The diaphragm separates:", options:["Thorax & Abdomen","Head & Neck","Arm & Forearm","Left & Right thorax"], a:0, difficulty: "easy"},
+    {q:"The diaphragm is a:", options:["Bone","Muscle","Organ","Gland"], a:1, difficulty: "easy"},
+    {q:"Which structures pass through the diaphragm?", options:["Esophagus only","Aorta only","Vena cava only","All of the above"], a:3, difficulty: "medium"},
+    {q:"The diaphragm is important for:", options:["Digestion","Circulation","Respiration","Excretion"], a:2, difficulty: "medium"},
+    {q:"In radiology, the diaphragm appears as:", options:["A radiolucent structure","A radiopaque structure","Not visible at all","Only visible in MRI"], a:1, difficulty: "medium"},
+    {q:"Which of the following is NOT an opening in the diaphragm?", options:["Aortic hiatus","Esophageal hiatus","Vena cava foramen","Pulmonary foramen"], a:3, difficulty: "hard"},
+    {q:"The diaphragm is innervated by the:", options:["Vagus nerve","Phrenic nerve","Intercostal nerves","Thoracic nerves"], a:1, difficulty: "hard"},
+    {q:"During inhalation, the diaphragm:", options:["Contracts and flattens","Relaxes and domes upward","Remains stationary","Contracts and becomes more dome-shaped"], a:0, difficulty: "hard"},
+    {q:"Which of the following structures passes through the aortic hiatus?", options:["Esophagus","Aorta","Vena cava","Thoracic duct"], a:1, difficulty: "hard"},
+    {q:"The central tendon of the diaphragm:", options:["Is the part that attaches to the ribs","Is the strongest part of the diaphragm","Contains the openings for blood vessels","Is innervated by the intercostal nerves"], a:1, difficulty: "hard"}
+  ]
+};
+/* ---------- Test Generation & Grading ---------- */
+let currentTest = null;
+function startTest(){
+  // Check if any topics are completed
+  const key = `completed_${todayIndex}`;
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(key) || "[]"); }catch(e){arr = []}
+  
+  if(arr.length===0){
+    // Play AI voice punishment
+    playAIVoice();
+    alert("No topics completed today! AI voice punishment activated. Please complete at least one topic.");
+    return;
+  }
+  
+  // Build questions array by sampling from MCQ_BANK based on subtopic text
+  const questions = [];
+  const easyQuestions = [];
+  const mediumQuestions = [];
+  const hardQuestions = [];
+  
+  arr.forEach(it=>{
+    const d = it.d;
+    const topicObj = appData.schedule[d].topics[it.t];
+    const subText = topicObj.subs[it.s];
+    // find bank for exact or close match
+    const bank = MCQ_BANK[subText] || MCQ_BANK[topicObj.title] || MCQ_BANK["What is Anatomy?"];
+    // take up to 2 Qs from bank and categorize by difficulty
+    for(let i=0;i<Math.min(2,bank.length);i++){
+      const question = bank[i];
+      if (question.difficulty === "easy") {
+        easyQuestions.push({...question, refSub: subText});
+      } else if (question.difficulty === "medium") {
+        mediumQuestions.push({...question, refSub: subText});
+      } else if (question.difficulty === "hard") {
+        hardQuestions.push({...question, refSub: subText});
+      }
+    }
+  });
+  
+  // Create a mix of questions (30% easy, 50% medium, 20% hard)
+  const totalQuestions = Math.min(30, easyQuestions.length + mediumQuestions.length + hardQuestions.length);
+  const easyCount = Math.max(1, Math.floor(totalQuestions * 0.3));
+  const mediumCount = Math.max(1, Math.floor(totalQuestions * 0.5));
+  const hardCount = Math.max(1, totalQuestions - easyCount - mediumCount);
+  
+  // Add questions from each difficulty level
+  for (let i = 0; i < easyCount && i < easyQuestions.length; i++) {
+    questions.push(easyQuestions[i]);
+  }
+  for (let i = 0; i < mediumCount && i < mediumQuestions.length; i++) {
+    questions.push(mediumQuestions[i]);
+  }
+  for (let i = 0; i < hardCount && i < hardQuestions.length; i++) {
+    questions.push(hardQuestions[i]);
+  }
+  
+  // If we still don't have enough questions, add more from the generic pool
+  const genericPool = MCQ_BANK["What is Anatomy?"];
+  while(questions.length < totalQuestions) {
+    const randomIndex = Math.floor(Math.random() * genericPool.length);
+    const question = genericPool[randomIndex];
+    // Check if we already have this question
+    if (!questions.some(q => q.q === question.q)) {
+      questions.push({
+        question: question.q,
+        options: question.options,
+        answer: question.a,
+        difficulty: question.difficulty,
+        refSub: "General Knowledge"
+      });
+    }
+  }
+  
+  currentTest = { questions: questions, responses: [], startedAt: new Date().toISOString() };
+  renderTest();
+}
+function renderTest(){
+  const testArea = document.getElementById('testArea');
+  testArea.innerHTML = "";
+  if(!currentTest){ testArea.innerHTML = "<div class='muted'>No active test</div>"; return;}
+  currentTest.questions.forEach((q, idx)=>{
+    const div = document.createElement('div');
+    div.style.marginBottom = "12px";
+    let html = `<div style="font-weight:700">${idx+1}. ${q.question} <span class="difficulty-badge difficulty-${q.difficulty}">${q.difficulty.toUpperCase()}</span></div>`;
+    q.options.forEach((opt,oidx)=>{
+      const rid = `q_${idx}_${oidx}`;
+      html += `<div style="margin-top:6px"><input type="radio" name="q_${idx}" id="${rid}" value="${oidx}"> <label for="${rid}">${opt}</label></div>`;
+    });
+    div.innerHTML = html;
+    testArea.appendChild(div);
+  });
+  const submitBtn = document.createElement('button');
+  submitBtn.className = 'btn';
+  submitBtn.innerText = 'Submit Test';
+  submitBtn.onclick = gradeTest;
+  testArea.appendChild(submitBtn);
+}
+function gradeTest(){
+  if(!currentTest) return;
+  const answers = currentTest.questions.map((q, idx)=>{
+    const radios = document.getElementsByName('q_'+idx);
+    for(let r of radios) if(r.checked) return parseInt(r.value);
+    return null;
+  });
+  let correct=0, attempted=0;
+  answers.forEach((a,idx)=>{
+    if(a!==null){ attempted++; if(a === currentTest.questions[idx].answer) correct++; }
+  });
+  const score = { correct, attempted, total: currentTest.questions.length, percent: Math.round((correct/currentTest.questions.length)*100) };
+  
+  // Determine score classification
+  let scoreClass, scoreText;
+  if (score.percent < 50) {
+    scoreClass = "score-low";
+    scoreText = "LOW";
+  } else if (score.percent < 80) {
+    scoreClass = "score-medium";
+    scoreText = "MEDIUM";
+  } else {
+    scoreClass = "score-high";
+    scoreText = "HIGH";
+  }
+  
+  // show
+  const scoreArea = document.getElementById('scoreArea');
+  scoreArea.innerHTML = `<div class="score">Score: ${score.correct}/${score.total} (${score.percent}%) <span class="${scoreClass}">${scoreText}</span></div><div class="muted">Attempted: ${score.attempted}</div>`;
+  
+  // Check if score is low (less than 50%)
+  if (score.percent < 50) {
+    scoreArea.innerHTML += `<div class="alarm-note" style="margin-top:8px">Low score! You must write detailed notes on the test questions as per the special conditions.</div>`;
+  }
+  
+  // save to history
+  saveTestToHistory(score, currentTest);
+  currentTest = null;
+  document.getElementById('testArea').innerHTML = "";
+}
+/* ---------- History Management ---------- */
+function createOrUpdateHistoryEntry(dayIndex) {
+  // Check if there's already an entry for this day
+  let entry = appData.history.find(h => h.dayIndex === dayIndex);
+  
+  if (!entry) {
+    // Create a new entry
+    entry = {
+      date: new Date().toISOString(),
+      dayIndex: dayIndex,
+      completedToday: JSON.parse(localStorage.getItem(`completed_${dayIndex}`) || "[]"),
+      dayNotes: localStorage.getItem(`day_notes_${dayIndex}`) || null,
+      condition1Notes: localStorage.getItem(`condition1_notes_${dayIndex}`) || null,
+      condition2Notes: localStorage.getItem(`condition2_notes_${dayIndex}`) || null
+    };
+    appData.history.unshift(entry);
+  } else {
+    // Update existing entry
+    entry.completedToday = JSON.parse(localStorage.getItem(`completed_${dayIndex}`) || "[]");
+    entry.dayNotes = localStorage.getItem(`day_notes_${dayIndex}`) || null;
+    entry.condition1Notes = localStorage.getItem(`condition1_notes_${dayIndex}`) || null;
+    entry.condition2Notes = localStorage.getItem(`condition2_notes_${dayIndex}`) || null;
+  }
+  
+  // Save data
+  saveData(appData);
+  return entry;
+}
+
+function saveTestToHistory(score, test){
+  const entry = createOrUpdateHistoryEntry(todayIndex);
+  // Add test data to the entry
+  entry.score = score;
+  entry.testSummary = { questions: test.questions.length };
+  
+  // Save data
+  saveData(appData);
+  renderHistory();
+}
+
+function renderHistory(){
+  const container = document.getElementById('historyList');
+  container.innerHTML = '';
+  (appData.history || []).slice(0,12).forEach(h=>{
+    const div = document.createElement('div');
+    div.className='history-item';
+    const d = new Date(h.date);
+    
+    // Determine score classification if test data exists
+    let scoreDisplay = '';
+    if (h.score) {
+      let scoreClass, scoreText;
+      if (h.score.percent < 50) {
+        scoreClass = "score-low";
+        scoreText = "LOW";
+      } else if (h.score.percent < 80) {
+        scoreClass = "score-medium";
+        scoreText = "MEDIUM";
+      } else {
+        scoreClass = "score-high";
+        scoreText = "HIGH";
+      }
+      scoreDisplay = `<div class="score">${h.score.correct}/${h.score.total} <span class="${scoreClass}">${scoreText}</span></div><div class="small">${h.score.percent}%</div>`;
+    } else {
+      scoreDisplay = '<div class="small">No test taken</div>';
+    }
+    
+    // Create notes preview
+    let notesPreview = '';
+    if (h.dayNotes) {
+      const preview = h.dayNotes.length > 50 ? h.dayNotes.substring(0, 50) + '...' : h.dayNotes;
+      notesPreview = `<div class="notes-section">
+        <div class="notes-title">Notes Preview:</div>
+        <div class="notes-content">${preview}</div>
+        ${h.dayNotes.length > 50 ? `<button class="btn-ghost" style="font-size:11px;padding:2px 6px;margin-top:4px" onclick="showFullNotes('${h.date}')">View Full Notes</button>` : ''}
+      </div>`;
+    }
+    
+    // Create condition 1 notes preview
+    let condition1Preview = '';
+    if (h.condition1Notes) {
+      const preview = h.condition1Notes.length > 50 ? h.condition1Notes.substring(0, 50) + '...' : h.condition1Notes;
+      condition1Preview = `<div class="condition-notes condition-1-notes" style="margin-top:8px">
+        <div class="condition-notes-title">Condition 1 Notes Preview:</div>
+        <div class="notes-content">${preview}</div>
+        ${h.condition1Notes.length > 50 ? `<button class="btn-ghost" style="font-size:11px;padding:2px 6px;margin-top:4px" onclick="showFullCondition1Notes('${h.date}')">View Full Notes</button>` : ''}
+      </div>`;
+    }
+    
+    // Create condition 2 notes preview
+    let condition2Preview = '';
+    if (h.condition2Notes) {
+      const preview = h.condition2Notes.length > 50 ? h.condition2Notes.substring(0, 50) + '...' : h.condition2Notes;
+      condition2Preview = `<div class="condition-notes condition-2-notes" style="margin-top:8px">
+        <div class="condition-notes-title">Condition 2 Notes Preview:</div>
+        <div class="notes-content">${preview}</div>
+        ${h.condition2Notes.length > 50 ? `<button class="btn-ghost" style="font-size:11px;padding:2px 6px;margin-top:4px" onclick="showFullCondition2Notes('${h.date}')">View Full Notes</button>` : ''}
+      </div>`;
+    }
+    
+    div.innerHTML = `<div style="display:flex;justify-content:space-between"><div><b>${d.toLocaleString()}</b><div class="small">${appData.schedule[h.dayIndex] ? appData.schedule[h.dayIndex].dayLabel : ''}</div></div><div style="text-align:right">${scoreDisplay}</div></div>
+      <div class="small" style="margin-top:6px">Completed: ${h.completedToday.length} subtopics</div>
+      ${notesPreview}
+      ${condition1Preview}
+      ${condition2Preview}`;
+    container.appendChild(div);
+  });
+}
+function viewHistory(){
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderHistory();
+}
+/* ---------- Day Notes Management ---------- */
+function saveDayNotes() {
+  const notes = document.getElementById('dayNotesInput').value;
+  localStorage.setItem(`day_notes_${todayIndex}`, notes);
+  document.getElementById('dayNotesStatus').innerText = 'Notes saved';
+  
+  // Update history entry
+  createOrUpdateHistoryEntry(todayIndex);
+  renderHistory();
+}
+
+function loadDayNotes() {
+  const savedNotes = localStorage.getItem(`day_notes_${todayIndex}`) || '';
+  document.getElementById('dayNotesInput').value = savedNotes;
+  document.getElementById('dayNotesStatus').innerText = savedNotes ? 'Notes loaded' : 'No notes saved yet';
+}
+
+function showFullNotes(dateStr) {
+  const entry = appData.history.find(h => h.date === dateStr);
+  if (entry && entry.dayNotes) {
+    // Create modal for full notes
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7); display: flex; align-items: center;
+      justify-content: center; z-index: 1000;
+    `;
+    
+    const content = document.createElement('div');
+    content.style.cssText = `
+      background: white; padding: 20px; border-radius: 8px;
+      max-width: 600px; max-height: 80vh; overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    `;
+    
+    content.innerHTML = `
+      <div style="display:flex; justify-content:space-between; margin-bottom:15px">
+        <h3 style="margin:0">Full Notes</h3>
+        <button onclick="this.closest('.notes-modal').remove()" style="background:none;border:none;font-size:20px;cursor:pointer">&times;</button>
+      </div>
+      <div style="white-space: pre-wrap; line-height:1.5">${entry.dayNotes}</div>
+    `;
+    
+    modal.className = 'notes-modal';
+    modal.appendChild(content);
+    document.body.appendChild(modal);
+  }
+}
+/* ---------- Condition 1 Notes Management ---------- */
+function saveCondition1Notes() {
+  const notes = document.getElementById('condition1NotesInput').value;
+  localStorage.setItem(`condition1_notes_${todayIndex}`, notes);
+  document.getElementById('condition1NotesStatus').innerText = 'Condition 1 Notes saved';
+  
+  // Update history entry
+  createOrUpdateHistoryEntry(todayIndex);
+  renderHistory();
+}
+
+function loadCondition1Notes() {
+  const savedNotes = localStorage.getItem(`condition1_notes_${todayIndex}`) || '';
+  document.getElementById('condition1NotesInput').value = savedNotes;
+  document.getElementById('condition1NotesStatus').innerText = savedNotes ? 'Condition 1 Notes loaded' : 'No Condition 1 Notes saved yet';
+}
+
+function showFullCondition1Notes(dateStr) {
+  const entry = appData.history.find(h => h.date === dateStr);
+  if (entry && entry.condition1Notes) {
+    // Create modal for full notes
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7); display: flex; align-items: center;
+      justify-content: center; z-index: 1000;
+    `;
+    
+    const content = document.createElement('div');
+    content.style.cssText = `
+      background: white; padding: 20px; border-radius: 8px;
+      max-width: 600px; max-height: 80vh; overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    `;
+    
+    content.innerHTML = `
+      <div style="display:flex; justify-content:space-between; margin-bottom:15px">
+        <h3 style="margin:0">Condition 1: 20 Lines About Me</h3>
+        <button onclick="this.closest('.notes-modal').remove()" style="background:none;border:none;font-size:20px;cursor:pointer">&times;</button>
+      </div>
+      <div style="white-space: pre-wrap; line-height:1.5">${entry.condition1Notes}</div>
+    `;
+    
+    modal.className = 'notes-modal';
+    modal.appendChild(content);
+    document.body.appendChild(modal);
+  }
+}
+/* ---------- Condition 2 Notes Management ---------- */
+function saveCondition2Notes() {
+  const notes = document.getElementById('condition2NotesInput').value;
+  localStorage.setItem(`condition2_notes_${todayIndex}`, notes);
+  document.getElementById('condition2NotesStatus').innerText = 'Condition 2 Notes saved';
+  
+  // Update history entry
+  createOrUpdateHistoryEntry(todayIndex);
+  renderHistory();
+}
+
+function loadCondition2Notes() {
+  const savedNotes = localStorage.getItem(`condition2_notes_${todayIndex}`) || '';
+  document.getElementById('condition2NotesInput').value = savedNotes;
+  document.getElementById('condition2NotesStatus').innerText = savedNotes ? 'Condition 2 Notes loaded' : 'No Condition 2 Notes saved yet';
+}
+
+function showFullCondition2Notes(dateStr) {
+  const entry = appData.history.find(h => h.date === dateStr);
+  if (entry && entry.condition2Notes) {
+    // Create modal for full notes
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7); display: flex; align-items: center;
+      justify-content: center; z-index: 1000;
+    `;
+    
+    const content = document.createElement('div');
+    content.style.cssText = `
+      background: white; padding: 20px; border-radius: 8px;
+      max-width: 600px; max-height: 80vh; overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    `;
+    
+    content.innerHTML = `
+      <div style="display:flex; justify-content:space-between; margin-bottom:15px">
+        <h3 style="margin:0">Condition 2: Detailed Notes on Test Questions</h3>
+        <button onclick="this.closest('.notes-modal').remove()" style="background:none;border:none;font-size:20px;cursor:pointer">&times;</button>
+      </div>
+      <div style="white-space: pre-wrap; line-height:1.5">${entry.condition2Notes}</div>
+    `;
+    
+    modal.className = 'notes-modal';
+    modal.appendChild(content);
+    document.body.appendChild(modal);
+  }
+}
+/* ---------- Check if topics completed ---------- */
+function checkTopicsCompleted() {
+  const key = `completed_${todayIndex}`;
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(key) || "[]"); }catch(e){ arr = []; }
+  
+  const warningElement = document.getElementById('punishmentWarning');
+  if (arr.length === 0) {
+    warningElement.classList.add('active');
+  } else {
+    warningElement.classList.remove('active');
+  }
+}
+/* ---------- Alarm logic (while page open) ---------- */
+const alarmAudio = document.getElementById('alarmAudio');
+const aiVoice = document.getElementById('aiVoice');
+let aiActive = false;
+function playAlarm(){
+  try{
+    alarmAudio.currentTime = 0;
+    alarmAudio.play();
+  }catch(e){}
+}
+function playAIVoice(){
+  if(aiActive) return;
+  aiVoice.currentTime = 0;
+  try{ aiVoice.play(); aiActive = true; }catch(e){}
+}
+function stopAIVoice(){
+  try{ aiVoice.pause(); aiVoice.currentTime = 0; aiActive = false; }catch(e){}
+}
+// check every 20 seconds
+setInterval(checkTimeAlarms, 20 * 1000);
+function checkTimeAlarms(){
+  const now = new Date();
+  const hh = now.getHours(), mm = now.getMinutes();
+  // 5:00 alarm
+  if(hh===5 && mm===0) { playAlarm(); }
+  // 9:30 alarm
+  if(hh===21 && mm===30) {
+    playAlarm();
+    openEveningPanel();
+    // Check if any topics are completed
+    const key = `completed_${todayIndex}`;
+    let arr = [];
+    try{ arr = JSON.parse(localStorage.getItem(key) || "[]"); }catch(e){ arr = []; }
+    
+    if(arr.length === 0) {
+      playAIVoice();
+    }
+  }
+  // 10:30 punishment check
+  if(hh===22 && mm>=30 && mm<32){ // small window
+    // if any incomplete subtopics -> ensure notes submitted else play AI voice
+    const completed = JSON.parse(localStorage.getItem(`completed_${todayIndex}`) || "[]");
+    const allSubCount = appData.schedule[todayIndex].topics.reduce((acc,t)=>acc+t.subs.length,0);
+    if(completed.length < allSubCount){
+      const hasNotes = (localStorage.getItem(`day_notes_${todayIndex}`) || "").trim().length>0;
+      if(!hasNotes){
+        // start AI voice
+        playAIVoice();
+      } else {
+        stopAIVoice();
+      }
+    } else {
+      stopAIVoice();
+    }
+  }
+}
+/* Manual triggers */
+function openEveningPanel(){ 
+  window.scrollTo({top:0,behavior:'smooth'}); 
+  document.getElementById('startTestBtn').focus();
+  // Close sidebar on mobile when opening evening panel
+  if (window.innerWidth <= 900) {
+    document.getElementById('sidebar').style.display = 'none';
+  }
+}
+/* ---------- Helper: show today's index by date (optional) ---------- */
+function setTodayIndexByDate(){
+  // by default we keep 0 (Day 1). You can decide mapping by calendar if needed.
+  // For demo: keep a toggle to move through 14 days using keyboard (not required)
+}
+setTodayIndexByDate();
+/* ---------- Misc: Export & Clear ---------- */
+function exportHistory(){
+  const dataStr = JSON.stringify(appData, null, 2);
+  const blob = new Blob([dataStr], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "riseup_history.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+function clearHistory(){
+  if(!confirm("Clear all saved history and attachments? This cannot be undone.")) return;
+  appData.history = [];
+  saveData(appData);
+  renderHistory();
+  alert("Cleared.");
+}
+/* ---------- Init App ---------- */
+function initApp() {
+  document.getElementById('displayDate').innerText = new Date().toLocaleDateString();
+  document.getElementById('todayDate').innerText = new Date().toDateString();
+  renderSidebar();
+  renderHistory();
+  
+  // Set initial sidebar state for mobile
+  if (window.innerWidth <= 900) {
+    document.getElementById('sidebar').style.display = 'none';
+  }
+}
+
+// Check terms acceptance on page load
+window.onload = function() {
+  checkTermsAccepted();
+};
+
+// Handle window resize
+window.addEventListener('resize', function() {
+  if (window.innerWidth > 900) {
+    document.getElementById('sidebar').style.display = 'block';
+  } else {
+    document.getElementById('sidebar').style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
